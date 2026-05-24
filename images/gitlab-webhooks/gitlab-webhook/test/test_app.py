@@ -4,7 +4,7 @@ from unittest import mock
 
 from fedora_messaging import api
 
-from gitlab_webhook import app
+from gitlab_webhook import app, get_bool_env
 
 
 def test_health():
@@ -54,6 +54,41 @@ def test_info_custom(monkeypatch):
   current = json.loads(rv.data)
 
   assert expected == current
+
+
+def test_get_bool_env_values():
+  expectations = {
+    'y': True,
+    'yes': True,
+    't': True,
+    'true': True,
+    'on': True,
+    '1': True,
+    'n': False,
+    'no': False,
+    'f': False,
+    'false': False,
+    'off': False,
+    '0': False
+  }
+  for value, expected in expectations.items():
+    with mock.patch.dict(os.environ, {'FLAG': value}):
+      assert expected == get_bool_env('FLAG')
+
+
+def test_get_bool_env_uses_default():
+  with mock.patch.dict(os.environ, {}, clear=True):
+    assert get_bool_env('MISSING_FLAG', 'True')
+
+
+def test_get_bool_env_invalid_value():
+  with mock.patch.dict(os.environ, {'FLAG': 'maybe'}):
+    try:
+      get_bool_env('FLAG')
+    except ValueError as exc:
+      assert "invalid truth value 'maybe'" == str(exc)
+    else:
+      raise AssertionError('ValueError was not raised')
 
 
 def test_root_no_token(fixtures_dir):

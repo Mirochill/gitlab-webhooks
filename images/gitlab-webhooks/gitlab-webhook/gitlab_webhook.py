@@ -5,7 +5,6 @@ import collections
 import logging
 from urllib import parse
 
-import distutils.util
 from flask import Flask, request, jsonify
 from fedora_messaging import message, api
 
@@ -22,10 +21,17 @@ app.logger.handlers = gunicorn_logger.handlers
 app.logger.setLevel(gunicorn_logger.level)
 
 
+def strtobool(value):
+  _value = value.lower()
+  if _value in ('y', 'yes', 't', 'true', 'on', '1'):
+    return 1
+  if _value in ('n', 'no', 'f', 'false', 'off', '0'):
+    return 0
+  raise ValueError(f'invalid truth value {value!r}')
+
+
 def get_bool_env(name, default='False'):
-  return bool(distutils.util.strtobool(
-    os.environ.get(name, 'False'))
-  )
+  return bool(strtobool(os.environ.get(name, default)))
 
 
 def get_str_env(name, default=''):
